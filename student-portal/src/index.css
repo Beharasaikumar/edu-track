@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+:root {
+  --avanthi-red: #B00000;
+  --avanthi-red-dark: #8B0000;
+  --avanthi-red-light: #CC0000;
+  --avanthi-sidebar: #A00000;
+}
