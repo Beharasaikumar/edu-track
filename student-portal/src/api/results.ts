@@ -1,8 +1,8 @@
 import { api } from './auth'
-
 export const resultsApi = {
-  getResults: async () => {
-    const res = await api.get('/results')
-    return res.data
-  },
+  getResults: () => api.get('/results').then(r => r.data),
+}
+
+export const examApi = {
+  getMySchedule: (studentId: number) => api.get(`/exam/schedules/student/${studentId}`).then(r => r.data),
 }

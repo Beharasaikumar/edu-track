@@ -10,6 +10,7 @@ import resultsRoutes from './routes/results'
 import announcementsRoutes from './routes/announcements'
 import assignmentsRoutes from './routes/assignments'
 import adminRoutes from './routes/admin'
+import examRoutes from './routes/exam'
 
 dotenv.config()
 
@@ -27,6 +28,7 @@ app.use('/api/results', resultsRoutes)
 app.use('/api/announcements', announcementsRoutes)
 app.use('/api/assignments', assignmentsRoutes)
 app.use('/api/admin', adminRoutes)
+app.use('/api/exam', examRoutes)
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' })

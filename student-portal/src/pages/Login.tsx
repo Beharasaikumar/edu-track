@@ -36,11 +36,11 @@ export default function Login() {
         style={{ backgroundColor: '#B00000' }}>
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center">
-            <span className="font-black text-sm" style={{ color: '#B00000' }}>A</span>
+            <span className="font-black text-sm" style={{ color: '#B00000' }}>E</span>
           </div>
           <div>
-            <p className="text-white font-bold text-lg leading-none">Avanthi</p>
-            <p className="text-red-200 text-xs">Institute of Engineering & Technology</p>
+            <p className="text-white font-bold text-lg leading-none">EduTrack</p>
+            <p className="text-red-200 text-xs"></p>
           </div>
         </div>
 
@@ -72,18 +72,18 @@ export default function Login() {
             </p>
           </div>
         </div>
-        <p className="text-red-300 text-sm">© 2025 Avanthi Institute. All rights reserved.</p>
+        <p className="text-red-300 text-sm">© 2025 EduTrack. All rights reserved.</p>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-6 bg-gray-50">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: '#B00000' }}>
-              <span className="font-black text-sm text-white">A</span>
+              <span className="font-black text-sm text-white">E</span>
             </div>
             <div>
-              <p className="font-bold text-lg text-gray-900 leading-none">Avanthi</p>
-              <p className="text-gray-500 text-xs">Institute of Engineering & Technology</p>
+              <p className="font-bold text-lg text-gray-900 leading-none">EduTrack</p>
+              <p className="text-gray-500 text-xs">Academic Management System</p>
             </div>
           </div>
 
@@ -115,7 +115,7 @@ export default function Login() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder={role === 'student' ? 'you@avanthi.edu.in' : 'admin@avanthi.edu.in'}
+                    placeholder={role === 'student' ? 'you@edutrack.in' : 'admin@edutrack.in'}
                     value={credentials.email}
                     onChange={(e) => setCredentials(prev => ({ ...prev, email: e.target.value }))}
                     required

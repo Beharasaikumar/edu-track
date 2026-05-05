@@ -20,6 +20,9 @@ import AdminGrades from '@/pages/admin/AdminGrades'
 import AdminSessional from '@/pages/admin/AdminSessional'
 import AdminAssignments from '@/pages/admin/AdminAssignments'
 import AdminAnnouncements from '@/pages/admin/AdminAnnouncements'
+import AdminDepartments from '@/pages/admin/AdminDepartments'
+import AdminExamSchedule from '@/pages/admin/AdminexamSchedule'
+import ExamSchedule from '@/pages/ExamSchedule'
 
 function ProtectedRoute({ children, role }: { children: ReactNode; role?: 'student' | 'admin' }) {
   const { isAuthenticated, isLoading, user } = useAuth()
@@ -63,6 +66,9 @@ function AppRoutes() {
         <Route path="/admin/sessional" element={<AdminSessional />} />
         <Route path="/admin/assignments" element={<AdminAssignments />} />
         <Route path="/admin/announcements" element={<AdminAnnouncements />} />
+        <Route path="/admin/departments" element={<AdminDepartments />} />
+        <Route path="/exam-schedule" element={<ExamSchedule />} />
+<Route path="/admin/exam-schedule" element={<AdminExamSchedule />} />
       </Route>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/login" replace />} />

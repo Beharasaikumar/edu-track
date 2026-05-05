@@ -6,8 +6,9 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   LayoutDashboard, BookOpen, CalendarCheck, GraduationCap,
   LogOut, User, Megaphone, ClipboardList, Users, BookMarked,
-  BarChart3,
+  BarChart3, Building2
 } from 'lucide-react'
+import { CalendarDays } from 'lucide-react'
 
 const studentNav = [
   { label: 'My Dashboard', to: '/dashboard', icon: LayoutDashboard },
@@ -17,6 +18,7 @@ const studentNav = [
   { label: 'Announcements', to: '/announcements', icon: Megaphone },
   { label: 'Courses', to: '/courses', icon: BookOpen },
   { label: 'Profile', to: '/profile', icon: User },
+  { label: 'Exam Schedule', to: '/exam-schedule', icon: CalendarDays },
 ]
 
 const adminNav = [
@@ -28,6 +30,8 @@ const adminNav = [
   { label: 'Sessional Grades', to: '/admin/sessional', icon: BarChart3 },
   { label: 'Assignments', to: '/admin/assignments', icon: ClipboardList },
   { label: 'Announcements', to: '/admin/announcements', icon: Megaphone },
+    { label: 'Departments', to: '/admin/departments', icon: Building2 },
+    { label: 'Exam Schedule', to: '/admin/exam-schedule', icon: CalendarDays },
 ]
 
 export default function Sidebar() {
@@ -52,10 +56,10 @@ export default function Sidebar() {
     <aside className="w-60 min-h-screen flex flex-col" style={{ backgroundColor: '#B00000' }}>
       <div className="p-5 flex items-center gap-3 border-b border-red-800">
         <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center shrink-0">
-          <span className="font-black text-xs" style={{ color: '#B00000' }}>A</span>
+          <span className="font-black text-xs" style={{ color: '#B00000' }}>E</span>
         </div>
         <div>
-          <p className="text-white font-bold text-sm leading-none">Avanthi</p>
+          <p className="text-white font-bold text-sm leading-none">EduTrack</p>
           <p className="text-red-200 text-xs mt-0.5">
             {isAdmin ? 'Admin Panel' : 'Student Portal'}
           </p>

@@ -1,7 +1,42 @@
 import { Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import { pool } from '../config/db'
-import type { AuthRequest } from '../middleware/auth'
+import multer from 'multer'
+import * as XLSX from 'xlsx'
+
+// Configure multer with file size limit (10MB)
+export const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+})
+
+export const getAdminDashboard = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const students = await pool.query('SELECT COUNT(*) FROM students')
+    const courses = await pool.query('SELECT COUNT(*) FROM courses')
+    const announcements = await pool.query('SELECT COUNT(*) FROM announcements')
+    const assignments = await pool.query('SELECT COUNT(*) FROM assignments')
+    const recentStudents = await pool.query(
+      'SELECT name, roll_number, department, semester FROM students ORDER BY created_at DESC LIMIT 5'
+    )
+    const recentAnnouncements = await pool.query(
+      'SELECT title, created_at FROM announcements ORDER BY created_at DESC LIMIT 5'
+    )
+    res.json({
+      counts: {
+        students: Number(students.rows[0].count),
+        courses: Number(courses.rows[0].count),
+        announcements: Number(announcements.rows[0].count),
+        assignments: Number(assignments.rows[0].count),
+      },
+      recentStudents: recentStudents.rows,
+      recentAnnouncements: recentAnnouncements.rows,
+    })
+  } catch (err) {
+    console.error(err)
+    res.status(500).json({ message: 'Internal server error' })
+  }
+}
 
 export const getStudents = async (_req: Request, res: Response): Promise<void> => {
   try {
@@ -28,7 +63,7 @@ export const createStudent = async (req: Request, res: Response): Promise<void> 
     )
     const userId = userResult.rows[0].id
     const studentResult = await pool.query(
-      `INSERT INTO students 
+      `INSERT INTO students
        (user_id, roll_number, name, department, year, semester, date_of_birth, gender, blood_group, mobile, address, program, batch, section, faculty_advisor)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING *`,
       [userId, roll_number, name, department, year, semester, date_of_birth, gender, blood_group, mobile, address, program, batch, section, faculty_advisor]
@@ -127,94 +162,22 @@ export const deleteCourse = async (req: Request, res: Response): Promise<void> =
   }
 }
 
-export const enrollStudent = async (req: Request, res: Response): Promise<void> => {
-  const { student_id, course_id, semester } = req.body
+export const getDepartments = async (_req: Request, res: Response): Promise<void> => {
   try {
-    await pool.query(
-      'INSERT INTO enrollments (student_id, course_id, semester) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
-      [student_id, course_id, semester]
-    )
-    res.status(201).json({ message: 'Enrolled successfully' })
+    const result = await pool.query('SELECT * FROM departments ORDER BY name')
+    res.json(result.rows)
   } catch (err) {
     console.error(err)
     res.status(500).json({ message: 'Internal server error' })
   }
 }
 
-export const upsertAttendance = async (req: Request, res: Response): Promise<void> => {
-  const { student_id, course_id, semester, total_classes, attended_classes } = req.body
+export const createDepartment = async (req: Request, res: Response): Promise<void> => {
+  const { name } = req.body
   try {
     const result = await pool.query(
-      `INSERT INTO attendance (student_id, course_id, semester, total_classes, attended_classes)
-       VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (student_id, course_id, semester)
-       DO UPDATE SET total_classes=$4, attended_classes=$5 RETURNING *`,
-      [student_id, course_id, semester, total_classes, attended_classes]
-    )
-    res.json(result.rows[0])
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
-  }
-}
-
-export const upsertGrade = async (req: Request, res: Response): Promise<void> => {
-  const { student_id, course_id, semester, grade } = req.body
-  try {
-    const result = await pool.query(
-      `INSERT INTO grades (student_id, course_id, semester, grade)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (student_id, course_id, semester)
-       DO UPDATE SET grade=$4 RETURNING *`,
-      [student_id, course_id, semester, grade]
-    )
-    res.json(result.rows[0])
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
-  }
-}
-
-export const upsertSemesterSummary = async (req: Request, res: Response): Promise<void> => {
-  const { student_id, semester, sgpa, cgpa, total_credits } = req.body
-  try {
-    const result = await pool.query(
-      `INSERT INTO semester_summary (student_id, semester, sgpa, cgpa, total_credits)
-       VALUES ($1,$2,$3,$4,$5)
-       ON CONFLICT (student_id, semester)
-       DO UPDATE SET sgpa=$3, cgpa=$4, total_credits=$5 RETURNING *`,
-      [student_id, semester, sgpa, cgpa, total_credits]
-    )
-    res.json(result.rows[0])
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
-  }
-}
-
-export const upsertSessionalGrade = async (req: Request, res: Response): Promise<void> => {
-  const { student_id, course_id, semester, sessional_number, marks, grade, month, year } = req.body
-  try {
-    const result = await pool.query(
-      `INSERT INTO sessional_grades (student_id, course_id, semester, sessional_number, marks, grade, month, year)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-       ON CONFLICT (student_id, course_id, semester, sessional_number)
-       DO UPDATE SET marks=$5, grade=$6, month=$7, year=$8 RETURNING *`,
-      [student_id, course_id, semester, sessional_number, marks, grade, month, year]
-    )
-    res.json(result.rows[0])
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
-  }
-}
-
-export const createAnnouncement = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { title, content, course_id, department } = req.body
-  try {
-    const result = await pool.query(
-      'INSERT INTO announcements (admin_id, title, content, course_id, department) VALUES ($1,$2,$3,$4,$5) RETURNING *',
-      [req.user?.adminId, title, content, course_id || null, department || null]
+      'INSERT INTO departments (name) VALUES ($1) RETURNING *',
+      [name]
     )
     res.status(201).json(result.rows[0])
   } catch (err) {
@@ -223,10 +186,10 @@ export const createAnnouncement = async (req: AuthRequest, res: Response): Promi
   }
 }
 
-export const deleteAnnouncement = async (req: Request, res: Response): Promise<void> => {
+export const deleteDepartment = async (req: Request, res: Response): Promise<void> => {
   const { id } = req.params
   try {
-    await pool.query('DELETE FROM announcements WHERE id = $1', [id])
+    await pool.query('DELETE FROM departments WHERE id = $1', [id])
     res.json({ message: 'Deleted' })
   } catch (err) {
     console.error(err)
@@ -234,81 +197,104 @@ export const deleteAnnouncement = async (req: Request, res: Response): Promise<v
   }
 }
 
-export const createAssignment = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { course_id, title, type, last_date, semester, department } = req.body
+export const importStudents = async (req: Request, res: Response): Promise<void> => {
   try {
-    const result = await pool.query(
-      'INSERT INTO assignments (admin_id, course_id, title, type, last_date, semester, department) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
-      [req.user?.adminId, course_id, title, type, last_date, semester, department || null]
-    )
-    const assignment = result.rows[0]
-    const students = await pool.query(
-      'SELECT id FROM students WHERE department = $1 AND semester = $2',
-      [department, semester]
-    )
-    for (const student of students.rows) {
-      await pool.query(
-        'INSERT INTO assignment_submissions (assignment_id, student_id, status) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
-        [assignment.id, student.id, 'Pending']
-      )
+    if (!req.file) { res.status(400).json({ message: 'No file uploaded' }); return }
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' })
+    const sheet = workbook.Sheets[workbook.SheetNames[0]]
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' })
+    const results = { created: 0, failed: 0, errors: [] as string[] }
+
+    for (const row of rows) {
+      const name = String(row['name *'] ?? row['name'] ?? '').trim()
+      const email = String(row['email *'] ?? row['email'] ?? '').trim()
+      const password = String(row['password *'] ?? row['password'] ?? '').trim()
+      const roll_number = String(row['roll_number *'] ?? row['roll_number'] ?? '').trim()
+      const department = String(row['department *'] ?? row['department'] ?? '').trim()
+      const program = String(row['program *'] ?? row['program'] ?? '').trim()
+      const year = Number(row['year *'] ?? row['year'] ?? 0)
+      const semester = Number(row['semester *'] ?? row['semester'] ?? 0)
+
+      if (!name || !email || !password || !roll_number || !department || !year || !semester) {
+        results.failed++
+        results.errors.push(`Skipped — missing required fields for: ${name || email || roll_number || 'unknown'}`)
+        continue
+      }
+      try {
+        const hash = await bcrypt.hash(password, 10)
+        const userResult = await pool.query(
+          'INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING id',
+          [email, hash, 'student']
+        )
+        const userId = userResult.rows[0].id
+        await pool.query(
+          `INSERT INTO students (user_id, roll_number, name, department, year, semester, program, batch, section, faculty_advisor, date_of_birth, gender, blood_group, mobile, address)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+          [
+            userId, roll_number, name, department, year, semester,
+            program || null,
+            String(row['batch'] ?? '').trim() || null,
+            String(row['section'] ?? '').trim() || null,
+            String(row['faculty_advisor'] ?? '').trim() || null,
+            String(row['date_of_birth'] ?? '').trim() || null,
+            String(row['gender'] ?? '').trim() || null,
+            String(row['blood_group'] ?? '').trim() || null,
+            String(row['mobile'] ?? '').trim() || null,
+            String(row['address'] ?? '').trim() || null,
+          ]
+        )
+        results.created++
+      } catch {
+        results.failed++
+        results.errors.push(`Failed: ${name} (${email}) — duplicate email or roll number`)
+      }
     }
-    res.status(201).json(assignment)
+    res.json(results)
   } catch (err) {
     console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
+    res.status(500).json({ message: 'Failed to process file' })
   }
 }
 
-export const updateSubmissionStatus = async (req: Request, res: Response): Promise<void> => {
-  const { assignment_id, student_id, status } = req.body
+export const importCourses = async (req: Request, res: Response): Promise<void> => {
   try {
-    const result = await pool.query(
-      `UPDATE assignment_submissions SET status=$1, submitted_at=CASE WHEN $1='Submitted' THEN NOW() ELSE submitted_at END
-       WHERE assignment_id=$2 AND student_id=$3 RETURNING *`,
-      [status, assignment_id, student_id]
-    )
-    res.json(result.rows[0])
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
-  }
-}
+    if (!req.file) { res.status(400).json({ message: 'No file uploaded' }); return }
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' })
+    const sheet = workbook.Sheets[workbook.SheetNames[0]]
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' })
+    const results = { created: 0, failed: 0, errors: [] as string[] }
 
-export const deleteAssignment = async (req: Request, res: Response): Promise<void> => {
-  const { id } = req.params
-  try {
-    await pool.query('DELETE FROM assignments WHERE id = $1', [id])
-    res.json({ message: 'Deleted' })
-  } catch (err) {
-    console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
-  }
-}
+    for (const row of rows) {
+      const code = String(row['code *'] ?? row['code'] ?? '').trim()
+      const name = String(row['name *'] ?? row['name'] ?? '').trim()
+      const credits = Number(row['credits *'] ?? row['credits'] ?? 0)
+      const faculty = String(row['faculty *'] ?? row['faculty'] ?? '').trim()
+      const semester = Number(row['semester *'] ?? row['semester'] ?? 0)
+      const department = String(row['department *'] ?? row['department'] ?? '').trim()
+      const type = String(row['type'] ?? 'T').trim() || 'T'
+      const category = String(row['category'] ?? 'FC').trim() || 'FC'
 
-export const getAdminDashboard = async (_req: Request, res: Response): Promise<void> => {
-  try {
-    const students = await pool.query('SELECT COUNT(*) FROM students')
-    const courses = await pool.query('SELECT COUNT(*) FROM courses')
-    const announcements = await pool.query('SELECT COUNT(*) FROM announcements')
-    const assignments = await pool.query('SELECT COUNT(*) FROM assignments')
-    const recentStudents = await pool.query(
-      'SELECT name, roll_number, department, semester FROM students ORDER BY created_at DESC LIMIT 5'
-    )
-    const recentAnnouncements = await pool.query(
-      'SELECT title, created_at FROM announcements ORDER BY created_at DESC LIMIT 5'
-    )
-    res.json({
-      counts: {
-        students: Number(students.rows[0].count),
-        courses: Number(courses.rows[0].count),
-        announcements: Number(announcements.rows[0].count),
-        assignments: Number(assignments.rows[0].count),
-      },
-      recentStudents: recentStudents.rows,
-      recentAnnouncements: recentAnnouncements.rows,
-    })
+      if (!code || !name || !credits || !faculty || !semester || !department) {
+        results.failed++
+        results.errors.push(`Skipped — missing required fields for: ${code || name || 'unknown'}`)
+        continue
+      }
+      try {
+        await pool.query(
+          `INSERT INTO courses (code, name, credits, faculty, semester, department, type, category)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+           ON CONFLICT (code) DO UPDATE SET name=$2, credits=$3, faculty=$4, semester=$5, department=$6, type=$7, category=$8`,
+          [code, name, credits, faculty, semester, department, type, category]
+        )
+        results.created++
+      } catch {
+        results.failed++
+        results.errors.push(`Failed: ${code}`)
+      }
+    }
+    res.json(results)
   } catch (err) {
     console.error(err)
-    res.status(500).json({ message: 'Internal server error' })
+    res.status(500).json({ message: 'Failed to process file' })
   }
 }
